@@ -345,4 +345,19 @@ fn baz() {
         let rb = analyzer.analyze_full(b, false, true).unwrap();
         assert_eq!(ra[0].clone_tokens, rb[0].clone_tokens);
     }
+
+    #[test]
+    fn test_variable_named_raw_after_ampersand_parses() {
+        // tree-sitter-rust 0.23 treated `raw` after `&` as the raw-borrow
+        // keyword, so borrowing a variable named `raw` was a parse error.
+        let source = r#"
+fn foo(raw: Vec<u8>, x: u8) {
+    let text = String::from_utf8_lossy(&raw);
+    let p = &raw const x;
+}
+"#;
+        let analyzer = RustAnalyzer;
+        let result = analyzer.analyze(source, false).unwrap();
+        assert_eq!(result[0].name, "foo");
+    }
 }
